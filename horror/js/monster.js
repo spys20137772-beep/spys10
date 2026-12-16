@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { segBlocked } from './level.js';
+import { segBlocked } from './level.js?v=1797434008';
 
 const tmp = new THREE.Vector3();
 

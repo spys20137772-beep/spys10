@@ -2,7 +2,7 @@
 // All static geometry is merged per material -> few draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js';
+import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js?v=1797434008';
 
 const CW = 1.6;          // half corridor width
 const CH = 3.0;          // ceiling height
