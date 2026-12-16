@@ -56,8 +56,9 @@ function fail(msg) {
 // ---------------- title music (starts on the first touch: browsers block sound before that) ----------------
 const manifestP = fetch('assets/manifest.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 let titleMusic = null;
+let starting = false;
 async function startTitleMusic() {
-  if (titleMusic || G) return;
+  if (titleMusic || G || starting) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = window.__ac || (window.__ac = new AC({ latencyHint: 'interactive' }));
@@ -65,7 +66,7 @@ async function startTitleMusic() {
     titleMusic = { ctx, g: ctx.createGain(), src: null };
     titleMusic.g.gain.value = 0; titleMusic.g.connect(ctx.destination);
     const buf = await loadMusic(ctx, 'title', await manifestP);
-    if (G || !titleMusic) return;
+    if (G || starting || !titleMusic) return;
     const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(titleMusic.g); src.start();
     titleMusic.src = src;
     titleMusic.g.gain.setTargetAtTime(0.5 * settings.vol, ctx.currentTime, 1.2);
@@ -86,6 +87,7 @@ applyLive();
 $('start').addEventListener('click', async () => {
   // iOS Safari only unlocks audio inside the gesture itself
   try { const AC = window.AudioContext || window.webkitAudioContext; window.__ac = window.__ac || new AC({ latencyHint: 'interactive' }); window.__ac.resume(); } catch (e) {}
+  starting = true;
   stopTitleMusic();
   if (isTouch) {
     try { await document.documentElement.requestFullscreen?.(); } catch (e) {}
