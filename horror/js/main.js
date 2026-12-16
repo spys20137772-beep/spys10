@@ -202,7 +202,7 @@ async function boot() {
     // anything loud: the creature hears it if it's within the radius
     noise: (pos, radius) => { if (radius > 0) monster.hear(pos, radius); },
   };
-  G = game;
+  G = game; window.__G = game; // debug handle
   const director = new Director(game);
   game.director = director;
 

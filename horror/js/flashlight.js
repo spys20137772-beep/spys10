@@ -53,7 +53,7 @@ const DUST_FS = /* glsl */`
 varying float vB; varying float vM;
 void main(){
   vec2 q = gl_PointCoord - 0.5; float r = dot(q,q);
-  float s = smoothstep(0.25, 0.0, r);
+  float s = 1.0 - smoothstep(0.0, 0.25, r);
   float a = s * vB, m = s * vM;
   if (a + m < 0.002) discard;
   gl_FragColor = vec4(vec3(1.0,0.93,0.82) * a * 0.9 + vec3(0.55,0.65,0.9) * m, 1.0);
