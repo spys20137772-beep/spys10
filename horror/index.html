@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>공포 탈출 — 파트 1: 폐학교</title>
+<meta name="claude:search" content="1인칭 3D 공포 게임의 첫 테스트 빌드. 밤의 폐학교 복도를 손전등 하나로 걸으며, 어둠 속에서 다가오는 괴물을 피한다. 실사풍 조명, 안개, 필름 그레인. PC와 가로 모드 폰에서 플레이.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#d9d4c9;--dim:#8a857b;--red:#8e1b16}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.layer{position:fixed;inset:0;display:none}
+.show{display:flex}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#title{flex-direction:column;align-items:center;justify-content:flex-start;background:radial-gradient(ellipse at 50% 60%,#14110e 0%,#000 70%);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+#title>:first-child{margin-top:auto!important}#title>:last-child{margin-bottom:auto!important}
+#title h1{font-family:"Nanum Myeongjo",serif;font-weight:800;font-size:clamp(34px,7vw,64px);line-height:1.05;margin:0;letter-spacing:.06em;color:#cfc8ba;text-shadow:0 0 24px rgba(0,0,0,.9)}
+#title h2{font-family:"Nanum Myeongjo",serif;font-size:clamp(16px,2.6vw,22px);font-weight:700;margin:.4em 0 1.2em;color:var(--dim)}
+.warn{max-width:560px;border:1px solid #3a2a26;background:rgba(40,10,8,.35);padding:12px 16px;font-size:14px;color:#c9b8b2;margin-bottom:18px}
+.warn b{color:#e0c4bd}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;max-width:560px;width:100%;font-size:14px;margin-bottom:18px}
+.opts label{color:var(--dim)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:#0d0c0b;border:1px solid #2e2b27;padding:8px 14px;min-height:40px;border-radius:2px;cursor:pointer}
+.seg button.on{border-color:#a89f8f;background:#1d1a17}
+input[type=range]{width:100%;accent-color:#8a7f6c;height:32px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:#2e2b27}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#a89f8f;margin-top:-6.5px}
+input[type=range]{-webkit-appearance:none;appearance:none}
+input[type=range]::-moz-range-track{height:3px;background:#2e2b27}
+.big{background:#16120f;border:1px solid #6b5f50;color:#e8e1d3;padding:14px 46px;font-size:18px;letter-spacing:.2em;cursor:pointer;min-height:52px}
+.big:hover,.big:focus-visible{background:#241d17;outline:none;border-color:#c9bba5}
+.hint{font-size:13px;color:#6f6a62;margin-top:14px;text-align:center}
+</style>
+<div id="title" class="layer show">
+  <h1>공포 탈출</h1>
+  <h2>파트 1 · 폐학교 <span style="font-size:.75em;opacity:.7">— 테스트 빌드: 복도</span></h2>
+  <div class="warn"><b>경고</b> — 이 게임에는 갑작스러운 점프 스케어, 큰 소리, 화면 깜빡임이 있습니다. 광과민성 발작 이력이 있거나 깜빡임에 민감하면 아래 <b>깜빡임 줄이기</b>를 켜 주세요. 헤드폰을 권장합니다.</div>
+  <div class="opts">
+    <label>그래픽</label><div class="seg" id="optQ"><button data-v="high">상</button><button data-v="mid">중</button><button data-v="low">하</button></div>
+    <label>깜빡임 줄이기</label><div class="seg" id="optF"><button data-v="0">끔</button><button data-v="1">켬</button></div>
+    <label>확인 모드</label><div class="seg" id="optC"><button data-v="0">끔</button><button data-v="1">켬</button></div>
+    <label>밝기</label><input id="optB" type="range" min="0.6" max="1.8" step="0.05">
+    <label>감도</label><input id="optS" type="range" min="0.4" max="2.2" step="0.05">
+    <label>음량</label><input id="optV" type="range" min="0" max="1" step="0.05">
+  </div>
+  <button class="big" id="start">시작</button>
+  <div class="hint" id="credit"></div>
+  <div class="hint" id="ctrlHint">WASD 이동 · 마우스 시점 · Shift 달리기 · C 앉기 · F 손전등 · E 줍기/숨기 · G 던지기 · Space 숨 참기 · Esc 일시정지</div>
+</div>
+
+<style>
+#load{flex-direction:column;align-items:center;justify-content:center;background:#000;gap:14px}
+#load .bar{width:min(320px,70vw);height:2px;background:#1a1816}
+#load .bar i{display:block;height:100%;width:0;background:#8a8170;transition:width .2s}
+#load p{font-size:13px;color:var(--dim);margin:0}
+</style>
+<div id="load" class="layer"><p id="loadTxt">불러오는 중…</p><div class="bar"><i id="loadBar"></i></div></div>
+
+<style>
+#hud{pointer-events:none}
+#sub{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:80vw;text-align:center;font-size:clamp(15px,2.2vw,20px);color:#e6e0d4;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;transition:opacity .6s}
+#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-size:14px;color:#cfc8ba;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .2s}
+#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:rgba(220,210,190,.35)}
+#bat{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;opacity:0;transition:opacity 1s}
+#bat .cell{width:34px;height:12px;border:1px solid rgba(220,210,190,.55);padding:1px;position:relative}
+#bat .cell::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;background:rgba(220,210,190,.55)}
+#bat .cell i{display:block;height:100%;background:rgba(220,210,190,.75)}
+#bat span{font-size:11px;color:rgba(220,210,190,.6)}
+#fps{position:absolute;right:10px;top:8px;font:12px monospace;color:#8f8;display:none}
+#black{position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1.6s}
+#slats{position:absolute;inset:0;display:none;background:
+  linear-gradient(90deg,#000 0,#000 30%,transparent 38%,transparent 62%,#000 70%,#000 100%),
+  repeating-linear-gradient(180deg,#000 0,#000 4.2vh,rgba(0,0,0,.15) 4.2vh,rgba(0,0,0,.15) 6.2vh)}
+#slats::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#000 0,#000 18%,transparent 30%,transparent 72%,#000 84%)}
+#deskov{position:absolute;inset:0;display:none;background:linear-gradient(180deg,#000 0,#000 30%,rgba(0,0,0,.6) 38%,transparent 50%),linear-gradient(90deg,#000 0,transparent 14%,transparent 86%,#000 100%)}
+#breath{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:min(240px,40vw);display:none;text-align:center;font-size:12px;color:rgba(220,210,190,.7)}
+#breath .b{height:4px;background:rgba(220,210,190,.18);margin-top:5px}
+#breath .b i{display:block;height:100%;background:rgba(220,210,190,.75)}
+#held{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;color:rgba(220,210,190,.65);opacity:0;transition:opacity .4s}
+</style>
+<div id="hud" class="layer">
+  <div id="slats"></div>
+  <div id="deskov"></div>
+  <div id="black"></div>
+  <div id="dot"></div>
+  <div id="prompt"></div>
+  <div id="sub"></div>
+  <div id="bat"><div class="cell"><i id="batFill"></i></div><span id="batTxt"></span></div>
+  <div id="fps"></div>
+  <div id="breath"><span id="breathTxt">숨 참기</span><div class="b"><i id="breathFill"></i></div></div>
+  <div id="held"></div>
+</div>
+
+<style>
+#touch{display:none}
+#touch.on{display:block}
+#tz{position:fixed;inset:0}
+#stick{position:fixed;left:8vw;bottom:10vh;width:140px;height:140px;border-radius:50%;border:1px solid rgba(220,210,190,.35);opacity:.25;pointer-events:none}
+#knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(220,210,190,.35)}
+.tb{position:fixed;width:64px;height:64px;border-radius:50%;border:1px solid rgba(220,210,190,.4);background:rgba(10,9,8,.35);color:rgba(230,222,208,.85);font-size:13px;display:flex;align-items:center;justify-content:center}
+.tb.on{background:rgba(220,210,190,.25)}
+#bFlash{right:max(26px,env(safe-area-inset-right));bottom:30vh}
+#bUse{right:calc(max(26px,env(safe-area-inset-right)) + 80px);bottom:14vh}
+#bRun{right:max(26px,env(safe-area-inset-right));bottom:8vh}
+#bCrouch{right:calc(max(26px,env(safe-area-inset-right)) + 160px);bottom:8vh}
+#bThrow{right:calc(max(26px,env(safe-area-inset-right)) + 80px);bottom:34vh;display:none}
+#bBreath{right:calc(max(26px,env(safe-area-inset-right)) + 30px);bottom:22vh;width:96px;height:96px;display:none;font-size:15px}
+#bPause{right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;font-size:16px}
+#rot{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:50;color:var(--dim)}
+@media (orientation:portrait){#touch.on ~ #rot{display:flex}}
+</style>
+<div id="touch">
+  <div id="tz"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tb" id="bFlash">손전등</div>
+  <div class="tb" id="bUse">조사</div>
+  <div class="tb" id="bRun">달리기</div>
+  <div class="tb" id="bCrouch">앉기</div>
+  <div class="tb" id="bThrow">던지기</div>
+  <div class="tb" id="bBreath">숨 참기</div>
+  <div class="tb" id="bPause">Ⅱ</div>
+</div>
+<div id="rot">폰을 가로로 돌려 주세요</div>
+
+<style>
+#pause{flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.82);gap:14px;padding:16px;z-index:40}
+#pause h3{font-family:"Nanum Myeongjo",serif;font-size:28px;margin:0 0 6px;color:#cfc8ba}
+#pause .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mid{background:#121010;border:1px solid #4a4239;padding:10px 22px;min-height:44px;cursor:pointer}
+.mid:hover,.mid:focus-visible{border-color:#a89f8f;outline:none}
+#pause small{color:#6f6a62;font-size:13px;text-align:center;max-width:560px}
+#pause{overflow:auto;justify-content:flex-start;padding-top:max(20px,env(safe-area-inset-top))}
+#tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-width:560px;width:100%}
+#tests button{background:#121010;border:1px solid #3a342d;padding:10px 8px;min-height:44px;cursor:pointer;font-size:14px}
+#tests button:hover,#tests button:focus-visible{border-color:#a89f8f;outline:none}
+#tests button.on{border-color:#c9bba5;background:#241d17}
+.sect{font-size:13px;color:var(--dim);max-width:560px;width:100%;margin:4px 0 -4px}
+</style>
+<div id="pause" class="layer">
+  <h3>일시정지</h3>
+  <div class="opts" id="pauseOpts"></div>
+  <div class="row"><button class="mid" id="resume">계속</button><button class="mid" id="applyQ">그래픽 적용 (다시 시작)</button></div>
+  <div class="sect">연출 확인 — 누르면 게임으로 돌아가서 바로 보여 줘요</div>
+  <div id="tests">
+    <button data-t="show">괴물 밝게 보기</button>
+    <button data-t="mimic">착각 (서 있다 사라짐)</button>
+    <button data-t="dart">스침 (빛 가장자리)</button>
+    <button data-t="door">문 열림</button>
+    <button data-t="scare">점프 스케어</button>
+    <button data-t="chase">추격</button>
+    <button data-t="caught">잡히는 장면</button>
+    <button data-t="search">숨은 곳 수색</button>
+    <button data-t="fps">FPS 표시</button>
+  </div>
+  <small id="checkNote"></small>
+</div>
+
+<div id="err" class="layer" style="align-items:center;justify-content:center;padding:24px;text-align:center;color:#c9b8b2;background:#000;z-index:60"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+<script>
+setTimeout(function(){ if(!window.__mainReady){ var e=document.getElementById('err'); e.textContent='3D 엔진(three.js)을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; e.classList.add('show'); } }, 12000);
+</script>
+</body>
+</html>
