@@ -421,10 +421,11 @@ export class AudioEngine {
     return v;
   }
   startAmbience() {
+    // exactly one background bed, never stacked
+    if (this.roomV) return;
     const rec = this.has('room');
-    this.roomV = this.play('room', { loop: true, vol: rec ? 0.28 : 0.55, bus: 'amb', wet: 0 });
-    this.windV = this.play('wind', { loop: true, vol: rec ? 0.22 : 0.5, bus: 'amb', wet: 0.2, pos: new THREE.Vector3(6, 2, -20), ref: 8 });
-    this.droneV = this.play('drone', { loop: true, vol: 0.0, bus: 'amb', wet: 0 });
+    this.roomV = this.play('room', { loop: true, vol: rec ? 0.3 : 0.55, bus: 'amb', wet: 0 });
+    this.windV = null; this.droneV = null;
   }
   // the tension bed only creeps in when things are bad
   setTension(t) { if (this.droneV) this.droneV.g.gain.setTargetAtTime(Math.max(0, t - 0.55) * 0.3, this.ctx.currentTime, 2.5); }
