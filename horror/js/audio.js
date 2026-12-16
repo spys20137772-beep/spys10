@@ -387,6 +387,16 @@ export class AudioEngine {
   play(name, o = {}) {
     if (!this.ready) return null;
     const ctx = this.ctx;
+    // no pile-ups: breaths/heartbeats wait for the last one to finish; one-off effects replace the previous one
+    const grp = name.replace(/\d+$/, '');
+    const SKIP = { pbreath: 1, pin: 1, pout: 1, heart: 1, mbreath: 1, gasp: 1, buzz: 1, whisper: 1, drip: 1 };
+    const EXCL = { scream: 1, sting: 1, creak: 1, knock: 1, slide: 1, locker: 1, can: 1, glass: 1, bottle: 1, clank: 1, thud: 1, rattle: 1, slam: 1, crunch: 1 };
+    this.groups = this.groups || {};
+    const prev = this.groups[grp];
+    if (prev && prev.alive && !o.loop) {
+      if (SKIP[grp]) return null;
+      if (EXCL[grp]) prev.stop(0.04);
+    }
     let key = name;
     if (!this.buf[key]) { const vs = Object.keys(this.buf).filter((k) => k.startsWith(name) && /\d$/.test(k)); if (!vs.length) return null; key = vs[(Math.random() * vs.length) | 0]; }
     const src = ctx.createBufferSource(); src.buffer = this.buf[key];
@@ -405,15 +415,19 @@ export class AudioEngine {
     const wet = ctx.createGain(); wet.gain.value = o.wet ?? 0.5; node.connect(wet).connect(this.reverb);
     src.start(ctx.currentTime + (o.delay || 0));
     const v = { src, g, panner, setPos: (p) => { if (panner && panner.positionX) { panner.positionX.value = p.x; panner.positionY.value = p.y; panner.positionZ.value = p.z; } }, stop: (f = 0.05) => { try { g.gain.setTargetAtTime(0, ctx.currentTime, f); src.stop(ctx.currentTime + f * 6); } catch (e) {} } };
-    this.voices.add(v); src.onended = () => this.voices.delete(v);
+    v.alive = true;
+    this.voices.add(v); src.onended = () => { v.alive = false; this.voices.delete(v); };
+    if (!o.loop) this.groups[grp] = v;
     return v;
   }
   startAmbience() {
-    this.roomV = this.play('room', { loop: true, vol: 0.55, bus: 'amb', wet: 0 });
-    this.windV = this.play('wind', { loop: true, vol: 0.5, bus: 'amb', wet: 0.2, pos: new THREE.Vector3(6, 2, -20), ref: 8 });
+    const rec = this.has('room');
+    this.roomV = this.play('room', { loop: true, vol: rec ? 0.28 : 0.55, bus: 'amb', wet: 0 });
+    this.windV = this.play('wind', { loop: true, vol: rec ? 0.22 : 0.5, bus: 'amb', wet: 0.2, pos: new THREE.Vector3(6, 2, -20), ref: 8 });
     this.droneV = this.play('drone', { loop: true, vol: 0.0, bus: 'amb', wet: 0 });
   }
-  setTension(t) { if (this.droneV) this.droneV.g.gain.setTargetAtTime(0.02 + t * 0.12, this.ctx.currentTime, 1.5); }
+  // the tension bed only creeps in when things are bad
+  setTension(t) { if (this.droneV) this.droneV.g.gain.setTargetAtTime(Math.max(0, t - 0.55) * 0.3, this.ctx.currentTime, 2.5); }
   // hard silence: everything drops out
   cut() { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(0.0, t, 0.012); }
   duck(v) { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(v, t, 0.05); }

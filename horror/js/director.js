@@ -52,7 +52,7 @@ export class Director {
     this.fear += (f - this.fear) * Math.min(1, dt * (f > this.fear ? 3 : 0.35));
     this.heartT -= dt;
     if (this.fear > 0.12 && this.heartT <= 0 && !this.scaring) {
-      this.heartT = 60 / (62 + this.fear * 95);
+      this.heartT = Math.max(0.45, 60 / (62 + this.fear * 95));
       g.audio.play(g.audio.has('heart') ? (this.fear > 0.6 ? 'heart1' : 'heart0') : 'heart', { vol: 0.25 + this.fear * 0.65, wet: 0 });
     }
 
@@ -189,8 +189,9 @@ export class Director {
         this.at(0.45, () => {
           if (mild) a.duck(1); else a.restore(true);
           const v = mild ? 0.22 : 1;
-          a.play('sting', { vol: v, wet: 0.3 });
-          a.play('scream', { pos: m.chest(new THREE.Vector3()).clone(), vol: 1.1 * v, wet: 0.4, ref: 2 });
+          // one roar, not two recordings on top of each other
+          if (a.has('sting')) a.play('sting', { pos: m.chest(new THREE.Vector3()).clone(), vol: 1.2 * v, wet: 0.3, ref: 2 });
+          else { a.play('sting', { vol: v, wet: 0.3 }); a.play('scream', { pos: m.chest(new THREE.Vector3()).clone(), vol: 1.1 * v, wet: 0.4, ref: 2 }); }
           if (!mild) { g.fxFlash(g.settings.reduceFlicker ? 0 : 0.5); g.player.shake = 1.0; this.fear = 1; }
         });
         this.at(mild ? 3.2 : 1.6, () => {

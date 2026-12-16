@@ -225,7 +225,7 @@ async function boot() {
     player.locked = true;
     player.lookOverride = { target: new THREE.Vector3(m.pos.x, 1.75, m.pos.z), k: 14 };
     const mild = settings.checkMode;
-    audio.play('scream', { vol: mild ? 0.25 : 1.2, wet: 0.2 });
+    if (!audio.groups || !audio.groups.scream || !audio.groups.scream.alive) audio.play('scream', { vol: mild ? 0.25 : 1.2, wet: 0.2 });
     audio.play('crunch', { vol: mild ? 0.2 : 1, wet: 0.1, delay: 0.35 });
     player.shake = mild ? 0.2 : 1.2;
     director.onCaught();
