@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { flashlightCookie } from './textures.js?v=1797497087';
-import { segBlocked } from './level.js?v=1797497087';
+import { flashlightCookie } from './textures.js?v=1797497594';
+import { segBlocked } from './level.js?v=1797497594';
 
 const BEAM_VS = /* glsl */`
 varying float vAlong; varying vec3 vN; varying vec3 vV; varying vec3 vW;

@@ -2,7 +2,7 @@
 // All static geometry is merged per material -> few draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js?v=1797497087';
+import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js?v=1797497594';
 
 const CW = 1.6;          // half corridor width
 const CH = 3.0;          // ceiling height
@@ -330,8 +330,8 @@ export function buildLevel(scene, M, quality) {
   // ---------------- outside the entrance: the schoolyard and the front gate ----------------
   const YARD_Z = 62;
   B.box(M.concrete, 0, -0.1, (Z_IN + YARD_Z + 4) / 2, 40, 0.2, YARD_Z + 4 - Z_IN, { tile: 3 });
-  B.box(M.plaster, -11.0, 4, Z_IN + 0.25, 18.8, 8, 0.1);             // building facade
-  B.box(M.plaster, 11.0, 4, Z_IN + 0.25, 18.8, 8, 0.1);
+  B.box(M.plaster, -11.0, 4, Z_IN + 0.25, 18.8, 8, 0.3, { collide: true });             // building facade
+  B.box(M.plaster, 11.0, 4, Z_IN + 0.25, 18.8, 8, 0.3, { collide: true });
   B.box(M.plaster, 0, 5.5, Z_IN + 0.25, 3.2, 5, 0.1);
   const railMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6, metalness: 0.6 });
   for (const x of [-15, 15]) { // side fences

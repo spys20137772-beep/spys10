@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeMaterials } from './textures.js?v=1797497087';
-import { buildLevel } from './level.js?v=1797497087';
-import { buildProps } from './props.js?v=1797497087';
-import { Player } from './player.js?v=1797497087';
-import { Flashlight } from './flashlight.js?v=1797497087';
-import { Monster } from './monster.js?v=1797497087';
-import { AudioEngine, loadMusic } from './audio.js?v=1797497087';
-import { Post } from './post.js?v=1797497087';
-import { Director } from './director.js?v=1797497087';
-import { Input } from './input.js?v=1797497087';
-import { Progress } from './progress.js?v=1797497087';
+import { makeMaterials } from './textures.js?v=1797497594';
+import { buildLevel } from './level.js?v=1797497594';
+import { buildProps } from './props.js?v=1797497594';
+import { Player } from './player.js?v=1797497594';
+import { Flashlight } from './flashlight.js?v=1797497594';
+import { Monster } from './monster.js?v=1797497594';
+import { AudioEngine, loadMusic } from './audio.js?v=1797497594';
+import { Post } from './post.js?v=1797497594';
+import { Director } from './director.js?v=1797497594';
+import { Input } from './input.js?v=1797497594';
+import { Progress } from './progress.js?v=1797497594';
 
 window.__mainReady = true;
 const $ = (id) => document.getElementById(id);
@@ -55,7 +55,7 @@ function fail(msg) {
 }
 
 // ---------------- title music (starts on the first touch: browsers block sound before that) ----------------
-const manifestP = fetch('assets/manifest.json?v=1797497087').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const manifestP = fetch('assets/manifest.json?v=1797497594').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 let titleMusic = null;
 let starting = false;
 async function startTitleMusic() {
@@ -138,7 +138,7 @@ async function boot() {
     const lod = Q === 'low' ? 'low' : 'high';
     try { gltf = await loadGLB(`assets/models/monster_temp_${lod}.glb`); }
     catch (e) {
-      const b64 = (lod === 'low' ? await import('../assets/models/monster_temp_low.glb.js?v=1797497087') : await import('../assets/models/monster_temp_high.glb.js?v=1797497087')).default;
+      const b64 = (lod === 'low' ? await import('../assets/models/monster_temp_low.glb.js?v=1797497594') : await import('../assets/models/monster_temp_high.glb.js?v=1797497594')).default;
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       gltf = await new Promise((res, rej) => loader.parse(bin.buffer, '', res, rej));
     }
@@ -624,7 +624,7 @@ async function boot() {
       if (fl.t <= 0) { fl.on = Math.random() < (fl.on ? 0.25 : 0.7) ? !fl.on : fl.on; fl.t = fl.on ? 0.3 + Math.random() * 3 : 0.03 + Math.random() * 0.2; }
       const v = fl.on ? 1 : 0.02;
       fl.light.intensity = fl.base * v * (0.92 + Math.random() * 0.08);
-      fl.mat.emissiveIntensity = 1.2 * v;
+      fl.mat.emissiveIntensity = fl.base > 0 ? 1.2 * v : 0;
     }
     // phone beacon
     const ph = level.interact.find((i) => i.kind === 'phone');
