@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { flashlightCookie } from './textures.js?v=1797434008';
-import { segBlocked } from './level.js?v=1797434008';
+import { flashlightCookie } from './textures.js?v=1797497087';
+import { segBlocked } from './level.js?v=1797497087';
 
 const BEAM_VS = /* glsl */`
 varying float vAlong; varying vec3 vN; varying vec3 vV; varying vec3 vW;
@@ -72,9 +72,9 @@ export class Flashlight {
     this.q = camera.quaternion.clone();
     this.pos = new THREE.Vector3();
     this.dir = new THREE.Vector3(0, 0, -1);
-    this.angle = 0.43;
-    this.range = 24;
-    this.baseIntensity = 120;
+    this.angle = 0.5;
+    this.range = 28;
+    this.baseIntensity = 190;
 
     const spot = new THREE.SpotLight(0xfff0d8, this.baseIntensity, this.range, this.angle, 0.55, 2);
     spot.map = flashlightCookie();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { segBlocked } from './level.js?v=1797434008';
+import { segBlocked } from './level.js?v=1797497087';
 
 const tmp = new THREE.Vector3();
 
@@ -253,6 +253,7 @@ export class Monster {
   // keep it inside walkable space (corridor + room interiors through door gaps)
   clampPos() {
     const L = this.level;
+    if (this.outdoor && this.pos.z > L.Z_IN - 0.6) { this.pos.x = Math.max(-14, Math.min(14, this.pos.x)); this.pos.z = Math.min(L.YARD_Z, this.pos.z); return; }
     const inRoomX = this.pos.x < -L.CW - 0.05;
     if (!inRoomX) this.pos.x = Math.max(-L.CW + 0.3, Math.min(L.CW - 0.3, this.pos.x));
     this.pos.z = Math.max(L.Z_END + 0.5, Math.min(L.Z_IN - 0.4, this.pos.z));
@@ -285,7 +286,7 @@ export class Monster {
     if (this.stepAcc > stride) {
       this.stepAcc -= stride;
       const drag = Math.random() < 0.18 && this.state === 'stalk';
-      this.audio.play(drag ? 'mdrag' : 'mstep', { pos: new THREE.Vector3(this.pos.x, 0.1, this.pos.z), vol: vol * (0.85 + Math.random() * 0.3), rate: 0.9 + Math.random() * 0.15, wet: 0.7 });
+      this.audio.play(drag ? 'mdrag' : 'mstep', { pos: new THREE.Vector3(this.pos.x, 0.1, this.pos.z), vol: vol * (0.85 + Math.random() * 0.3), rate: 0.9 + Math.random() * 0.15, wet: 0.7, ref: this.footRef || 1.4 });
     }
   }
   // pick a place behind the player that the player can't see
@@ -438,7 +439,7 @@ export class Monster {
         const sp = this.stateT < 0.7 ? 0 : g.chaseSpeed;
         if (sp > 0) { this.moveTowards(sees ? player.pos : this.lastKnown, sp, dt, 10); this.play('run', 0.15, sp / 4.2); this.footstep(1.25, 1.3); }
         else { this.play('lunge', 0.05); this.faceTo(player.pos, 1); }
-        if (lit && this.stateT > 0.7) {
+        if (lit && this.stateT > 0.7 && !this.lightImmune) {
           this.exposure += dt;
           if (this.exposure > this.chaseLightResist) { this.audio.play('scream', { pos: this.chest(new THREE.Vector3()), vol: 0.8, rate: 1.15 }); this.flee(player); g.onChaseEnd && g.onChaseEnd('light'); }
         } else this.exposure = Math.max(0, this.exposure - dt * 0.5);

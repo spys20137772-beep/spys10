@@ -1,22 +1,23 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeMaterials } from './textures.js?v=1797434008';
-import { buildLevel } from './level.js?v=1797434008';
-import { buildProps } from './props.js?v=1797434008';
-import { Player } from './player.js?v=1797434008';
-import { Flashlight } from './flashlight.js?v=1797434008';
-import { Monster } from './monster.js?v=1797434008';
-import { AudioEngine, loadMusic } from './audio.js?v=1797434008';
-import { Post } from './post.js?v=1797434008';
-import { Director } from './director.js?v=1797434008';
-import { Input } from './input.js?v=1797434008';
+import { makeMaterials } from './textures.js?v=1797497087';
+import { buildLevel } from './level.js?v=1797497087';
+import { buildProps } from './props.js?v=1797497087';
+import { Player } from './player.js?v=1797497087';
+import { Flashlight } from './flashlight.js?v=1797497087';
+import { Monster } from './monster.js?v=1797497087';
+import { AudioEngine, loadMusic } from './audio.js?v=1797497087';
+import { Post } from './post.js?v=1797497087';
+import { Director } from './director.js?v=1797497087';
+import { Input } from './input.js?v=1797497087';
+import { Progress } from './progress.js?v=1797497087';
 
 window.__mainReady = true;
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
 // ---------------- settings ----------------
-const DEF = { quality: isTouch ? 'low' : 'high', reduceFlicker: false, checkMode: false, bright: 1.0, sens: 1.0, vol: 0.9 };
+const DEF = { quality: isTouch ? 'low' : 'high', reduceFlicker: false, checkMode: false, bright: isTouch ? 1.25 : 1.0, sens: 1.0, vol: 0.9 };
 let settings = { ...DEF };
 try { settings = { ...DEF, ...JSON.parse(localStorage.getItem('gt_settings') || '{}') }; } catch (e) {}
 const save = () => { try { localStorage.setItem('gt_settings', JSON.stringify(settings)); } catch (e) {} };
@@ -43,7 +44,7 @@ function applyLive() {
     ? '확인 모드 켬: 무작위 공포 연출이 꺼지고, 점프 스케어는 3초 카운트다운 뒤 작은 소리로, 섬광·추격 없이 나와요. 괴물이 잡지 않아요.'
     : '확인 모드 끔: 버튼을 누르면 실제와 똑같이 나와요 (큰 소리, 섬광, 추격).';
   if (!G) return;
-  G.renderer.toneMappingExposure = 0.9 * settings.bright;
+  G.renderer.toneMappingExposure = 1.15 * settings.bright;
   G.input.sens = settings.sens;
   G.audio.setVolume(settings.vol);
   G.flash.reduceFlicker = settings.reduceFlicker;
@@ -54,7 +55,7 @@ function fail(msg) {
 }
 
 // ---------------- title music (starts on the first touch: browsers block sound before that) ----------------
-const manifestP = fetch('assets/manifest.json?v=1797434008').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const manifestP = fetch('assets/manifest.json?v=1797497087').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 let titleMusic = null;
 let starting = false;
 async function startTitleMusic() {
@@ -108,7 +109,7 @@ async function boot() {
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL2가 필요합니다.');
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9 * settings.bright;
+  renderer.toneMappingExposure = 1.15 * settings.bright;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = Q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   const scale = Q === 'high' ? Math.min(devicePixelRatio, 1.5) : Q === 'mid' ? Math.min(devicePixelRatio, 1.25) * 0.85 : Math.min(devicePixelRatio, 2) * 0.5;
@@ -117,7 +118,7 @@ async function boot() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
-  scene.fog = new THREE.FogExp2(0x020304, 0.085);
+  scene.fog = new THREE.FogExp2(0x020304, 0.07);
   const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 90);
 
   const manifest = await loadManifest();
@@ -137,7 +138,7 @@ async function boot() {
     const lod = Q === 'low' ? 'low' : 'high';
     try { gltf = await loadGLB(`assets/models/monster_temp_${lod}.glb`); }
     catch (e) {
-      const b64 = (lod === 'low' ? await import('../assets/models/monster_temp_low.glb.js?v=1797434008') : await import('../assets/models/monster_temp_high.glb.js?v=1797434008')).default;
+      const b64 = (lod === 'low' ? await import('../assets/models/monster_temp_low.glb.js?v=1797497087') : await import('../assets/models/monster_temp_high.glb.js?v=1797497087')).default;
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       gltf = await new Promise((res, rej) => loader.parse(bin.buffer, '', res, rej));
     }
@@ -181,8 +182,8 @@ async function boot() {
     hidden.forEach((o) => { o.visible = o.userData._v; });
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromCubemap(cubeRT.texture).texture;
-    scene.environmentIntensity = 0.7;
-    level.hemi.intensity = 0.05;
+    scene.environmentIntensity = 1.0;
+    level.hemi.intensity = 0.1;
     pm.dispose(); cubeRT.dispose();
   }
 
@@ -206,6 +207,16 @@ async function boot() {
   };
   G = game; window.__G = game; // debug handle
   const director = new Director(game);
+  const progress = new Progress(game);
+  game.progress = progress; game.footVolMul = 1;
+  game.showObjective = () => {
+    const el = $('obj'); el.textContent = progress.objective() ? '목표: ' + progress.objective() : '';
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  };
+  game.ending = (secs) => {
+    blackTarget = 1;
+    setTimeout(() => showEnding(secs), 1400);
+  };
   game.director = director;
 
   // subtitles
@@ -224,6 +235,7 @@ async function boot() {
   monster.onCaught = () => {
     const m = monster;
     if (player.hidden) leaveHide(true);
+    if (progress.unlocking) progress.endUnlock();
     player.locked = true;
     player.lookOverride = { target: new THREE.Vector3(m.pos.x, 1.75, m.pos.z), k: 14 };
     const mild = settings.checkMode;
@@ -235,6 +247,7 @@ async function boot() {
     setTimeout(() => {
       m.hide();
       player.reset(); player.locked = false;
+      if (progress.stage === 'escape') { progress.escapeChaseStarted = false; m.outdoor = false; }
       flash.battery = Math.max(flash.battery, 0.35);
       audio.restore(false);
       blackTarget = 0;
@@ -332,10 +345,12 @@ async function boot() {
         player.shake = 0.35;
         director.at(1.6, () => subtitle('…방금 그거, 정문이야?', 3.5));
         director.startHunt();
+        progress.stage = 'keys'; progress.spawnKeys(); game.showObjective();
       });
     } else if (it.kind === 'gate') {
-      audio.play('rattle', { pos: it.pos, vol: 0.8 });
-      subtitle(story.phone ? '잠겼어. 밖에서 쇠사슬이… 열쇠가 필요해.' : '폰부터 찾아야 해.', 3.2);
+      progress.gate();
+    } else if (it.kind === 'key') {
+      progress.pickKey(it);
     }
   }
 
@@ -352,6 +367,42 @@ async function boot() {
   audio.startAmbience();
   setTimeout(() => { blackTarget = 0; }, 300);
   director.at(2.2, () => subtitle('폰만 찾고 바로 나가자.', 3.5));
+  director.at(3.0, () => game.showObjective());
+
+  function showEnding(secs) {
+    const el = $('ending'); el.classList.add('show');
+    $('hud').classList.remove('show'); $('touch').classList.remove('on');
+    input.unlock();
+    const mm = Math.floor(secs / 60), ss = Math.floor(secs % 60);
+    $('endTime').textContent = `걸린 시간 ${mm}분 ${String(ss).padStart(2, '0')}초`;
+    audio.duck(0.25);
+    const cv = $('endCanvas'), c = cv.getContext('2d');
+    const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+    const win = []; const bx = W * 0.55, by = H * 0.38, bw = W * 0.3, bh = H * 0.36;
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 9; k++) win.push([bx + bw * (0.06 + k * 0.105), by + bh * (0.12 + r * 0.14)]);
+    const lit = win[(Math.random() * win.length) | 0];
+    let t0 = performance.now();
+    (function draw() {
+      const t = (performance.now() - t0) / 1000;
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04050a'); g.addColorStop(0.7, '#0b0f1a'); g.addColorStop(1, '#020203');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(190,200,230,0.8)'; c.beginPath(); c.arc(W * 0.2, H * 0.2, H * 0.03, 0, 7); c.fill();
+      c.fillStyle = '#020203'; c.beginPath(); c.moveTo(0, H * 0.8);
+      for (let x = 0; x <= W; x += W / 40) c.lineTo(x, H * 0.76 - Math.sin(x / W * 5) * H * 0.03); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+      c.fillStyle = '#050608'; c.fillRect(bx, by, bw, bh); c.fillRect(bx + bw * 0.42, by - bh * 0.18, bw * 0.16, bh * 0.2);
+      c.fillStyle = '#0a0c10'; c.fillRect(bx + bw * 0.47, by - bh * 0.15, bw * 0.06, bh * 0.12); c.fillRect(bx + bw * 0.44, by - bh * 0.11, bw * 0.12, bh * 0.04); // the cross
+      for (const [x, y] of win) { c.fillStyle = '#0d1016'; c.fillRect(x, y, bw * 0.06, bh * 0.08); }
+      if (t > 2.2) {
+        const a = Math.min(1, (t - 2.2) * 1.5) * (0.85 + 0.15 * Math.sin(t * 7) * Math.sin(t * 2.3));
+        c.fillStyle = `rgba(255,214,140,${a})`; c.fillRect(lit[0], lit[1], bw * 0.06, bh * 0.08);
+        const rg = c.createRadialGradient(lit[0] + bw * 0.03, lit[1] + bh * 0.04, 1, lit[0] + bw * 0.03, lit[1] + bh * 0.04, bw * 0.12);
+        rg.addColorStop(0, `rgba(255,200,120,${0.35 * a})`); rg.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = rg; c.fillRect(lit[0] - bw * 0.1, lit[1] - bh * 0.1, bw * 0.26, bh * 0.28);
+        $('endNext').style.opacity = Math.min(1, (t - 3.2));
+      }
+      if ($('ending').classList.contains('show')) requestAnimationFrame(draw);
+    })();
+  }
+  $('endRetry').addEventListener('click', () => location.reload());
 
   const pauseEl = $('pause'), optsEl = document.querySelector('.opts');
   function setPause(p) {
@@ -368,7 +419,7 @@ async function boot() {
   const SHOW = [['idle', '대기'], ['walk', '걷기'], ['run', '달리기'], ['scream', '비명'], ['lunge', '덮치기']];
   function endShow() {
     if (!show) return;
-    show = null; workLight.intensity = 0; level.hemi.intensity = 0.12; scene.fog.density = 0.085;
+    show = null; workLight.intensity = 0; level.hemi.intensity = 0.1; scene.fog.density = 0.07;
     monster.hide(); subtitle('', 0.1);
     document.querySelector('#tests [data-t=show]').classList.remove('on');
   }
@@ -464,6 +515,13 @@ async function boot() {
       held = null;
     }
     player.update(dt, inp);
+    progress.update(dt, inp);
+    player.staminaSec = progress.stage === 'escape' ? 16 : 7;
+    if (progress.unlocking) {
+      $('breath').style.display = 'block';
+      $('breathFill').style.width = Math.round(progress.unlockP / 3 * 100) + '%';
+      $('breathTxt').textContent = `자물쇠 ${Math.min(3, Math.floor(progress.unlockP) + 1)}/3 — ${isTouch ? '조사 버튼' : 'E'}를 누르고 있기`;
+    }
     // breath: hold it while hiding; too long and you gasp
     gaspLock = Math.max(0, gaspLock - dt);
     const wantHold = !!player.hidden && inp.breath && gaspLock <= 0;
@@ -472,9 +530,9 @@ async function boot() {
     breathNoise = Math.max(0, breathNoise - dt * 0.8);
     const quietBreath = holding ? 0 : 0.35 + (1 - player.stamina) * 1.8 + director.fear * 0.5 + (1 - breath) * 0.6;
     game.breathNoise = Math.max(breathNoise, player.hidden ? quietBreath : 0);
-    $('breath').style.display = player.hidden ? 'block' : 'none';
-    $('breathFill').style.width = Math.round(breath * 100) + '%';
-    $('breathTxt').textContent = holding ? '숨 참는 중…' : gaspLock > 0 ? '헉…' : isTouch ? '숨 참기 버튼을 누르고 있기' : 'Space를 누르고 있으면 숨 참기';
+    $('breath').style.display = player.hidden || progress.unlocking ? 'block' : 'none';
+    if (!progress.unlocking) $('breathFill').style.width = Math.round(breath * 100) + '%';
+    if (!progress.unlocking) $('breathTxt').textContent = holding ? '숨 참는 중…' : gaspLock > 0 ? '헉…' : isTouch ? '숨 참기 버튼을 누르고 있기' : 'Space를 누르고 있으면 숨 참기';
     if (isTouch) {
       $('bBreath').style.display = player.hidden ? 'flex' : 'none';
       $('bThrow').style.display = held && !player.hidden ? 'flex' : 'none';
@@ -539,7 +597,8 @@ async function boot() {
     for (const pl of level.lockerDoors) { pl.open += (pl.target - pl.open) * Math.min(1, dt * 7); pl.pivot.rotation.y = -1.5 * pl.open; }
     const target = interact();
     const pr = $('prompt');
-    const label = target.exit ? '나오기' : target.place ? target.place.label : target.door ? (target.door.target > 0.5 ? '문 닫기' : '문 열기') : target.item ? target.item.label : '';
+    const gi = level.interact.find((x) => x.kind === 'gate'); if (gi) { gi.label = progress.stage === 'unlock' ? '자물쇠 풀기 (누르고 있기)' : '정문'; gi.done = progress.stage === 'escape' || progress.stage === 'ending'; }
+    const label = progress.unlocking ? '' : target.exit ? '나오기' : target.place ? target.place.label : target.door ? (target.door.target > 0.5 ? '문 닫기' : '문 열기') : target.item ? target.item.label : '';
     const needClick = !isTouch && !input.locked;
     pr.textContent = needClick ? '화면을 클릭하면 시점을 움직일 수 있어요' : label ? (isTouch ? label : '[E] ' + label) : ''; pr.style.opacity = (needClick || label) && !player.locked ? 1 : 0;
     if (inp.pressed.has('use') && !player.locked) use(target);
@@ -548,7 +607,7 @@ async function boot() {
     director.update(dt);
     monster.update(dt, {
       player, camera, flash, blockers: game.blockers(), stalkDist: director.stalkDist,
-      chaseSpeed: 4.45 + director.tension * 0.35, footVol: 0.9, noCatch: settings.checkMode, breathNoise: game.breathNoise || 0,
+      chaseSpeed: progress.stage === 'escape' ? 4.6 : 4.45 + director.tension * 0.35, footVol: 0.9 * game.footVolMul, noCatch: settings.checkMode, breathNoise: game.breathNoise || 0,
       onHidden: () => {}, onChaseEnd: () => director.onChaseEnd(),
     });
 

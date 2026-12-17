@@ -86,7 +86,7 @@ export class Input {
       el.addEventListener('touchend', (e) => { e.preventDefault(); el.classList.remove('on'); up && up(); }, { passive: false });
     };
     btn(ui.bFlash, () => this.pressed.add('flash'));
-    btn(ui.bUse, () => this.pressed.add('use'));
+    btn(ui.bUse, () => { this.pressed.add('use'); this.useHeld = true; }, () => { this.useHeld = false; });
     btn(ui.bRun, () => { this.run = true; }, () => { this.run = false; });
     btn(ui.bPause, () => this.pressed.add('pause'));
     btn(ui.bCrouch, () => this.pressed.add('crouch'));
@@ -105,10 +105,11 @@ export class Input {
       this.move.x = x / l; this.move.y = y / l;
       this.run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
       this.holdBreath = this.keys.has('Space');
+      this.useHeld = this.keys.has('KeyE');
     }
     const look = { x: this.look.x, y: this.look.y };
     this.look.x = this.look.y = 0;
     const pressed = this.pressed; this.pressed = new Set();
-    return { move: this.move, look, run: this.run, pressed, breath: !!this.holdBreath };
+    return { move: this.move, look, run: this.run, pressed, breath: !!this.holdBreath, holdUse: !!this.useHeld };
   }
 }

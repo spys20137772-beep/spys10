@@ -2,7 +2,7 @@
 // All static geometry is merged per material -> few draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js?v=1797434008';
+import { nightSkyTexture, exitSignTexture, paperTexture } from './textures.js?v=1797497087';
 
 const CW = 1.6;          // half corridor width
 const CH = 3.0;          // ceiling height
@@ -155,17 +155,35 @@ export function buildLevel(scene, M, quality) {
   B.box(M.plaster, -1.15, CH / 2, Z_IN + 0.1, 0.9, CH, 0.2, { collide: true, block: true });
   B.box(M.plaster, 1.15, CH / 2, Z_IN + 0.1, 0.9, CH, 0.2, { collide: true, block: true });
   B.box(M.plaster, 0, 2.6, Z_IN + 0.1, 1.4, 0.8, 0.2);
-  B.box(frameMat, -0.35, 1.1, Z_IN + 0.1, 0.7, 0.05, 0.08);
-  B.box(frameMat, 0.35, 1.1, Z_IN + 0.1, 0.7, 0.05, 0.08);
-  for (const x of [-0.69, -0.02, 0.02, 0.69]) B.box(frameMat, x, 1.1, Z_IN + 0.1, 0.04, 2.2, 0.08);
   B.box(frameMat, 0, 2.18, Z_IN + 0.1, 1.4, 0.05, 0.08);
-  B.colliders.push({ x0: -0.7, x1: 0.7, z0: Z_IN, z1: Z_IN + 0.2 });
-  for (const x of [-0.35, 0.35]) {
-    const g = new THREE.PlaneGeometry(0.62, 2.1); g.translate(x, 1.1, Z_IN + 0.1); glassGeo.push(g);
+  for (const x of [-0.69, 0.69]) B.box(frameMat, x, 1.1, Z_IN + 0.1, 0.04, 2.2, 0.08);
+  const gateCollider = { x0: -0.7, x1: 0.7, z0: Z_IN, z1: Z_IN + 0.2 };
+  B.colliders.push(gateCollider);
+  // two glass door leaves on hinges (they swing open once the padlock is off)
+  const gateGlassMat = new THREE.MeshStandardMaterial({ color: 0x0e1215, roughness: 0.06, transparent: true, opacity: 0.25, depthWrite: false });
+  const leaves = [];
+  for (const side of [-1, 1]) {
+    const hinge = new THREE.Group(); hinge.position.set(side * 0.67, 0, Z_IN + 0.1);
+    const leaf = new THREE.Group(); leaf.position.x = -side * 0.335;
+    const fr = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), frameMat); m.position.set(x, y, 0); m.castShadow = true; leaf.add(m); };
+    fr(0.67, 0.05, 0, 0.03); fr(0.67, 0.05, 0, 2.14); fr(0.67, 0.05, 0, 1.1); fr(0.04, 2.15, -0.315, 1.08); fr(0.04, 2.15, 0.315, 1.08);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.05), gateGlassMat); gl.position.set(0, 1.08, 0); gl.renderOrder = 2; leaf.add(gl);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.06), darkMetal); handle.position.set(side * 0.3, 1.05, -0.04); leaf.add(handle);
+    hinge.add(leaf); group.add(hinge); leaves.push({ hinge, side });
   }
-  // chain + padlock on the entrance door handles
-  B.box(darkMetal, 0, 1.05, Z_IN + 0.02, 0.22, 0.02, 0.02);
-  B.box(darkMetal, 0, 0.98, Z_IN + 0.02, 0.07, 0.09, 0.03);
+  // chain + three padlocks through the handles
+  const chain = new THREE.Group();
+  const chainMat = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.45, metalness: 0.8 });
+  for (let k = 0; k < 9; k++) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 10), chainMat); l.position.set(-0.08 + k * 0.02, 1.05 + Math.sin(k * 0.8) * 0.01, Z_IN - 0.04); l.rotation.y = k % 2 ? Math.PI / 2 : 0; chain.add(l); }
+  const padlocks = [];
+  for (let k = 0; k < 3; k++) {
+    const p = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.055, 0.02), new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.35, metalness: 0.85 }));
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 12, Math.PI), chainMat); shackle.position.y = 0.027;
+    p.add(body, shackle); p.position.set(-0.06 + k * 0.06, 0.99 - (k % 2) * 0.03, Z_IN - 0.05); p.rotation.z = (k - 1) * 0.15;
+    chain.add(p); padlocks.push(p);
+  }
+  group.add(chain);
   // shoe cabinet near entrance
   for (let k = 0; k < 3; k++) {
     B.box(M.metal, -CW + 0.2, 0.75, 1.5 - k * 0.52, 0.36, 1.5, 0.5, { collide: true, tile: 1 });
@@ -309,7 +327,41 @@ export function buildLevel(scene, M, quality) {
   sky.position.set(60, 22, zc); sky.rotation.y = -Math.PI / 2;
   group.add(sky);
 
+  // ---------------- outside the entrance: the schoolyard and the front gate ----------------
+  const YARD_Z = 62;
+  B.box(M.concrete, 0, -0.1, (Z_IN + YARD_Z + 4) / 2, 40, 0.2, YARD_Z + 4 - Z_IN, { tile: 3 });
+  B.box(M.plaster, -11.0, 4, Z_IN + 0.25, 18.8, 8, 0.1);             // building facade
+  B.box(M.plaster, 11.0, 4, Z_IN + 0.25, 18.8, 8, 0.1);
+  B.box(M.plaster, 0, 5.5, Z_IN + 0.25, 3.2, 5, 0.1);
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6, metalness: 0.6 });
+  for (const x of [-15, 15]) { // side fences
+    B.box(railMat, x, 0.9, (Z_IN + YARD_Z) / 2, 0.05, 0.05, YARD_Z - Z_IN);
+    B.box(railMat, x, 1.7, (Z_IN + YARD_Z) / 2, 0.05, 0.05, YARD_Z - Z_IN);
+    for (let z = Z_IN + 1; z < YARD_Z; z += 2.5) B.box(railMat, x, 0.9, z, 0.06, 1.8, 0.06);
+    B.colliders.push({ x0: x - 0.2, x1: x + 0.2, z0: Z_IN, z1: YARD_Z + 4 });
+  }
+  for (const [x0, x1] of [[-15, -2.2], [2.2, 15]]) { // front wall either side of the gate
+    B.box(M.concrete, (x0 + x1) / 2, 0.8, YARD_Z, x1 - x0, 1.6, 0.3, { collide: true });
+  }
+  for (const x of [-2.2, 2.2]) B.box(M.concrete, x, 1.3, YARD_Z, 0.5, 2.6, 0.5, { collide: true });
+  const gateBars = new THREE.Group();   // the iron school gate, left ajar
+  for (let k = 0; k < 9; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.8, 0.03), railMat); b.position.set(-1.9 + k * 0.2, 0.95, 0); gateBars.add(b); }
+  const gbar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 0.04), railMat); gbar.position.set(-1.1, 1.75, 0); gateBars.add(gbar);
+  gateBars.position.set(0, 0, YARD_Z); gateBars.rotation.y = 0.9; group.add(gateBars);
+  // dead trees along the fence
+  const bark = new THREE.MeshStandardMaterial({ color: 0x0e0b09, roughness: 1 });
+  for (let i = 0; i < 10; i++) {
+    const x = (i % 2 ? 1 : -1) * (12 + Math.random() * 2), z = Z_IN + 6 + i * 5.3;
+    B.box(bark, x, 2.2, z, 0.25, 4.4, 0.25, { collide: true });
+    for (let b = 0; b < 4; b++) B.box(bark, x + (Math.random() - 0.5) * 1.2, 3.4 + b * 0.5, z + (Math.random() - 0.5) * 1.2, 0.08, 1.4, 0.08, { rot: [Math.random() - 0.5, 0, (Math.random() - 0.5) * 1.6] });
+  }
+  // a broken lamp post halfway across
+  B.box(railMat, -5, 2.5, 30, 0.12, 5, 0.12, { collide: true });
+  B.box(railMat, -4.6, 4.95, 30, 0.9, 0.1, 0.2, { rot: [0, 0, -0.2] });
+
   B.build(group);
+  const sky2 = new THREE.Mesh(new THREE.PlaneGeometry(320, 90), sky.material);
+  sky2.position.set(0, 26, 150); sky2.rotation.y = Math.PI; group.add(sky2);
 
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x0e1215, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.22, depthWrite: false });
   const glass = new THREE.Mesh(mergeGeometries(glassGeo), glassMat);
@@ -338,7 +390,7 @@ export function buildLevel(scene, M, quality) {
   // ---------------- moon light ----------------
   const hemi = new THREE.HemisphereLight(0x1a2233, 0x050403, 0.12);
   scene.add(hemi);
-  const moon = new THREE.DirectionalLight(0x8ea4d8, 0.85);
+  const moon = new THREE.DirectionalLight(0x8ea4d8, 1.25);
   moon.position.set(22, 16, -14);
   moon.target.position.set(0, 0, -20);
   moon.castShadow = true;
@@ -386,7 +438,7 @@ export function buildLevel(scene, M, quality) {
   ];
 
   return {
-    group, doors, flick, moon, hemi, interact, hideSpots, mimicSpots, glass, rooms, bays, broken, hidePlaces, lockerDoors,
+    group, doors, flick, moon, hemi, interact, leaves, chain, padlocks, gateCollider, YARD_Z, hideSpots, mimicSpots, glass, rooms, bays, broken, hidePlaces, lockerDoors,
     staticColliders: B.colliders, staticBlockers: B.blockers,
     spawn: new THREE.Vector3(0, 0, 0.6), spawnYaw: 0,
     bounds: { x0: -CW, x1: CW, z0: Z_END, z1: Z_IN },

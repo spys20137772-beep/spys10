@@ -57,7 +57,7 @@ export class Director {
     }
 
     if (this.scaring) return;
-    const check = g.settings.checkMode;
+    const check = g.settings.checkMode || (g.progress && ['unlock', 'escape', 'ending'].includes(g.progress.stage));
 
     // ---- false signals (far more common than real ones) ----
     this.fakeT -= dt;
@@ -82,7 +82,7 @@ export class Director {
       if (r < 0.75 && this.openDoorBehind()) return;
     }
     // the burst
-    if (m.state === 'stalk' && !p.hidden && this.huntT > 50 && m.unseenT > 5 && m.distTo(p.pos) < 14 && this.time - this.lastBurst > 70) {
+    if (!check && m.state === 'stalk' && !p.hidden && this.huntT > 50 && m.unseenT > 5 && m.distTo(p.pos) < 14 && this.time - this.lastBurst > 70) {
       if (Math.random() < dt / 10) this.jumpScare();
     }
   }

@@ -60,7 +60,7 @@ export class Player {
     const mv = this.locked ? { x: 0, y: 0 } : inp.move;
     const mag = Math.min(1, Math.hypot(mv.x, mv.y));
     const wantRun = inp.run && mag > 0.3 && mv.y > 0.2 && this.stamina > 0.05 && !this.locked && !this.crouch;
-    if (wantRun) this.stamina = Math.max(0, this.stamina - dt / 7);
+    if (wantRun) this.stamina = Math.max(0, this.stamina - dt / (this.staminaSec || 7));
     else this.stamina = Math.min(1, this.stamina + dt / (this.moving ? 11 : 6));
     this.running = wantRun && this.stamina > 0;
     const maxSpeed = this.running ? 4.9 : this.crouch ? 1.0 : 1.9;
